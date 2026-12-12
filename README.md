@@ -58,3 +58,9 @@ The following statement replays tx1 and pays the remaining 30,000 cents with tx2
 The importer accepts only this synthetic format, including attribute order and double quotes. It accepts 1–100 entries and up to 32,000 characters. It does not implement ISO 20022. The IBAN field checks shape and exact matching only. Quote calculations are separate from the invoice balance.
 
 See the [test strategy and requirements](docs/test-strategy.md) for risks, expected results and limitations.
+
+## Local request limits
+
+Each client IP shares a limit of 300 requests per minute across all API routes, including health checks. The limiter runs before body parsing and database access. A rejected request returns HTTP 429 with a JSON error and a `Retry-After` delay in seconds. Counters live in the local server process and reset on restart. The limit leaves room for parallel test workers using the same loopback address.
+
+The HTTP tests check the running server's rate headers and use a separate two-request limit to verify the rejection path without exhausting the shared test server's quota.

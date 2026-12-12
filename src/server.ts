@@ -1,8 +1,11 @@
+import rateLimit from 'express-rate-limit';
+import { requestLimits } from './rate-limit.js';
 import express from 'express';
 import { postgres, schema } from './store';
 import { handle } from './service';
 const { pool, transaction } = postgres();
 const app = express();
+app.use(rateLimit(requestLimits));
 app.use(express.json(), express.text({ type: 'application/xml' }));
 app.get('/health', async (_req, res) => {
   await pool.query('SELECT 1');
