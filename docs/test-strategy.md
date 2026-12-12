@@ -15,9 +15,9 @@ Run the HTTP suite against PostgreSQL 17 with two Playwright workers and zero re
 | R5  | Partial statement import corrupts totals  | Roll back the batch on a conflicting payment ID. A valid unmatched transfer remains available for review.                  | [Statement rollback and replay](../tests/reconciliation.spec.ts) |
 | R6  | Incorrect charges at rounding boundaries  | Compute fixed fee and simple interest separately, round each half up, then sum.                                            | [Independent expected values](../tests/quotes.spec.ts)           |
 | R7  | Lost updates during parallel processing   | Two distinct payments must conserve cash. Simultaneous retries must produce a single row.                                  | [PostgreSQL locking group](../tests/payments.spec.ts)            |
-| R8 | A team performs a restricted action | Reject invalid sessions with 401 and disallowed writes with 403. Verify that database state is unchanged. | [Access tests](../tests/access.spec.ts) |
-| R9 | A debtor payment bypasses Risk | Pending invoices reject matching payments and roll back statements. Approving twice creates one approval. | [Approval tests](../tests/access.spec.ts) |
-| R10 | A revoked or expired session still works | Revocation affects only the current session. A controlled clock tests the exact expiry boundary. | [Session tests](../tests/access.spec.ts) |
+| R8  | A team performs a restricted action       | Reject invalid sessions with 401 and disallowed writes with 403. Verify that database state is unchanged.                  | [Access tests](../tests/access.spec.ts)                          |
+| R9  | A debtor payment bypasses Risk            | Pending invoices reject matching payments and roll back statements. Approving twice creates one approval.                  | [Approval tests](../tests/access.spec.ts)                        |
+| R10 | A revoked or expired session still works  | Revocation affects only the current session. A controlled clock tests the exact expiry boundary.                           | [Session tests](../tests/access.spec.ts)                         |
 
 ## Independent checks
 

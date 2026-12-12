@@ -31,10 +31,6 @@ jobs:
       - run: npm ci
       - name: Audit production and development dependencies
         run: npm audit --include=dev --audit-level=high
-      - name: Review formatting on the feature branch
-        run: |
-          npm run format
-          git diff --unified=1 -- src tests README.md SECURITY.md docs playwright.config.ts
       - run: npm run check
       - uses: actions/upload-artifact@v6
         if: always()

@@ -30,12 +30,12 @@ The default connection is local. For an isolated replacement database, set `PAYM
 
 Sales creates the invoice, Risk approves it and Operations applies the payment. Each team has one role key. The server determines the role from that key. Clients cannot select roles through request fields or extra headers.
 
-| Action | Sales | Risk | Operations |
-| --- | --- | --- | --- |
-| Create a client, debtor or invoice | Yes | No | No |
-| Read an invoice or calculate a quote | Yes | Yes | Yes |
-| Approve an invoice | No | Yes | No |
-| Register a payment or import a statement | No | No | Yes |
+| Action                                   | Sales | Risk | Operations |
+| ---------------------------------------- | ----- | ---- | ---------- |
+| Create a client, debtor or invoice       | Yes   | No   | No         |
+| Read an invoice or calculate a quote     | Yes   | Yes  | Yes        |
+| Approve an invoice                       | No    | Yes  | No         |
+| Register a payment or import a statement | No    | No   | Yes        |
 
 Playwright generates fresh keys automatically. No GitHub secrets or local credentials are needed for tests. For manual use, start the database, then run these commands in a dedicated shell.
 
@@ -86,17 +86,17 @@ Invoices start pending approval, including invoices created before the approval 
 
 Send JSON unless the table specifies XML. Successful submissions return HTTP 200. Validation failures return 400 and conflicting IDs or invalid party relationships return 409.
 
-| Method and path  | Example payload                                                                             |
-| ---------------- | ------------------------------------------------------------------------------------------- |
-| GET /health      | No body. Checks database connectivity.                                                      |
-| POST /parties    | `{"id":"c1","role":"client","iban":"NL01CLIENT000001"}`                                     |
-| POST /parties    | `{"id":"d1","role":"debtor","iban":"NL02DEBTOR000001"}`                                     |
-| POST /invoices   | `{"id":"inv1","client":"c1","debtor":"d1","currency":"EUR","total":100000}`                 |
-| GET /invoices/inv1 | All roles can read the balance and approved flag. |
-| POST /invoices/inv1/approve | Risk session, no body. |
-| POST /payments   | `{"id":"tx1","reference":"inv1","iban":"NL02DEBTOR000001","currency":"EUR","amount":70000}` |
-| POST /statements | Send the example below as application/xml                                                   |
-| POST /quotes     | `{"principal":1000000,"feeBps":200,"annualBps":800,"days":30}`                              |
+| Method and path             | Example payload                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| GET /health                 | No body. Checks database connectivity.                                                      |
+| POST /parties               | `{"id":"c1","role":"client","iban":"NL01CLIENT000001"}`                                     |
+| POST /parties               | `{"id":"d1","role":"debtor","iban":"NL02DEBTOR000001"}`                                     |
+| POST /invoices              | `{"id":"inv1","client":"c1","debtor":"d1","currency":"EUR","total":100000}`                 |
+| GET /invoices/inv1          | All roles can read the balance and approved flag.                                           |
+| POST /invoices/inv1/approve | Risk session, no body.                                                                      |
+| POST /payments              | `{"id":"tx1","reference":"inv1","iban":"NL02DEBTOR000001","currency":"EUR","amount":70000}` |
+| POST /statements            | Send the example below as application/xml                                                   |
+| POST /quotes                | `{"principal":1000000,"feeBps":200,"annualBps":800,"days":30}`                              |
 
 The following statement replays tx1 and pays the remaining 30,000 cents with tx2.
 

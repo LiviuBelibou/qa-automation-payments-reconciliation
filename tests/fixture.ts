@@ -17,7 +17,11 @@ type Lab = {
   ref: string;
   iban: string;
   prefix: string;
-  create: (total?: number, currency?: string, approve?: boolean) => Promise<void>;
+  create: (
+    total?: number,
+    currency?: string,
+    approve?: boolean,
+  ) => Promise<void>;
   pay: (
     amount: number,
     id?: string,
@@ -86,7 +90,11 @@ export const test = base.extend<{ lab: Lab }>({
       expect(response.status(), await response.text()).toBe(status);
       return response.json();
     };
-    const create: Lab['create'] = async (total = 100000, currency = 'EUR',approve = true) => {
+    const create: Lab['create'] = async (
+      total = 100000,
+      currency = 'EUR',
+      approve = true,
+    ) => {
       await post('/parties', {
         id: client,
         role: 'client',

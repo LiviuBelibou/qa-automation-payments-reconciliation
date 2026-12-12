@@ -3,9 +3,11 @@ import type { RequestHandler } from 'express';
 
 export const roles = ['sales', 'risk', 'operations'] as const;
 export type Role = (typeof roles)[number];
-export const keyName = (role: Role) => 'PAYMENTS_' + role.toUpperCase() + '_KEY';
+export const keyName = (role: Role) =>
+  'PAYMENTS_' + role.toUpperCase() + '_KEY';
 export const randomKey = () => randomBytes(32).toString('hex');
-const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+const digest = (token: string) =>
+  createHash('sha256').update(token).digest('hex');
 const ttlSeconds = 900;
 
 export function sessions(env: NodeJS.ProcessEnv, now = Date.now) {
@@ -46,7 +48,11 @@ export function sessions(env: NodeJS.ProcessEnv, now = Date.now) {
     return s.role;
   }
 
-  return { issue, lookup, revoke: (token: string) => active.delete(digest(token)) };
+  return {
+    issue,
+    lookup,
+    revoke: (token: string) => active.delete(digest(token)),
+  };
 }
 
 function bearer(header?: string) {
@@ -59,7 +65,10 @@ export function access(env: NodeJS.ProcessEnv) {
     const result = store.issue(bearer(req.get('Authorization')));
     res.set('Cache-Control', 'no-store');
     if (!result) {
-      res.set('WWW-Authenticate', 'Bearer').status(401).json({ error: 'unauthorized' });
+      res
+        .set('WWW-Authenticate', 'Bearer')
+        .status(401)
+        .json({ error: 'unauthorized' });
       return;
     }
     res.status(201).json(result);
@@ -68,7 +77,10 @@ export function access(env: NodeJS.ProcessEnv) {
     const role = store.lookup(bearer(req.get('Authorization')));
     res.set('Cache-Control', 'no-store');
     if (!role) {
-      res.set('WWW-Authenticate', 'Bearer').status(401).json({ error: 'unauthorized' });
+      res
+        .set('WWW-Authenticate', 'Bearer')
+        .status(401)
+        .json({ error: 'unauthorized' });
       return;
     }
     res.locals.role = role;
