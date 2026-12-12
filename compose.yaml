@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: payments_lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    ports:
+      - '127.0.0.1:5448:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lab -d payments_lab']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - payments:/var/lib/postgresql/data
+volumes:
+  payments:
