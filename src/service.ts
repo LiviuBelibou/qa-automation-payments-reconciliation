@@ -21,6 +21,7 @@ const quote = z.strictObject({
   days: z.number().int().min(0).max(365),
 });
 class Conflict extends Error {}
+class MissingInvoice extends Error {}
 function halfUp(n: bigint, d: bigint) {
   return Number((n + d / 2n) / d);
 }
@@ -55,9 +56,18 @@ function entries(input: unknown) {
   if (!rows.length) throw new Conflict('invalid_statement');
   return rows;
 }
+function replay(
+  old: Record<string, string | number | null>,
+  p: z.infer<typeof payment>,
+) {
+  if (Object.entries(p).some(([key, val]) => old[key] !== val))
+    throw new Conflict('id_conflict');
+  return { ...old, credit: p.amount - Number(old.allocated), replay: true };
+}
+
 async function allocate(q: Query, p: z.infer<typeof payment>) {
   const [inv] = await q(
-    'SELECT i.balance,i.currency,d.iban FROM invoices i JOIN parties d ON i.debtor=d.id WHERE i.id=? FOR UPDATE OF i',
+    'SELECT i.balance,i.currency,d.iban, EXISTS (SELECT 1 FROM invoice_approvals a WHERE a.invoice=i.id) AS approved FROM invoices i JOIN parties d ON i.debtor=d.id WHERE i.id=? FOR UPDATE OF i',
     p.reference,
   );
   const reason = !inv
@@ -68,6 +78,12 @@ async function allocate(q: Query, p: z.infer<typeof payment>) {
         ? 'wrong_iban'
         : 'matched';
   const matched = reason === 'matched';
+  if (matched && !inv.approved) {
+    // A transfer can predate the invoice and have an existing unmatched record.
+    const [existing] = await q('SELECT * FROM payments WHERE id=?', p.id);
+    if (existing) return replay(existing, p);
+    throw new Conflict('approval_required');
+  }
   const allocated = matched ? Math.min(p.amount, Number(inv.balance)) : 0;
   const [row] = await q(
     'INSERT INTO payments (id,reference,iban,currency,amount,invoice,allocated,reason) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING *',
@@ -82,9 +98,7 @@ async function allocate(q: Query, p: z.infer<typeof payment>) {
   );
   if (!row) {
     const [old] = await q('SELECT * FROM payments WHERE id=?', p.id);
-    if (Object.entries(p).some(([key, val]) => old[key] !== val))
-      throw new Conflict('id_conflict');
-    return { ...old, credit: p.amount - Number(old.allocated), replay: true };
+    return replay(old, p);
   }
   if (allocated)
     await q(
@@ -98,6 +112,29 @@ export async function handle(tx: Transaction, path: string, input: unknown) {
   try {
     const body = await tx(async (q) => {
       switch (path) {
+        case '/view': {
+          const [row] = await q(
+            'SELECT i.*, EXISTS (SELECT 1 FROM invoice_approvals a WHERE a.invoice=i.id) AS approved FROM invoices i WHERE i.id=?',
+            id.parse(input),
+          );
+          if (!row) throw new MissingInvoice();
+          return { ...row, approved: Boolean(row.approved) };
+        }
+        case '/approve': {
+          const reference = id.parse(input);
+          const [row] = await q(
+            'INSERT INTO invoice_approvals (invoice) SELECT id FROM invoices WHERE id=? ON CONFLICT(invoice) DO NOTHING RETURNING invoice',
+            reference,
+          );
+          if (!row) {
+            const [existing] = await q(
+              'SELECT invoice FROM invoice_approvals WHERE invoice=?',
+              reference,
+            );
+            if (!existing) throw new MissingInvoice();
+          }
+          return { id: reference, approved: true };
+        }
         case '/quotes':
           return calculate(input);
         case '/parties': {
@@ -140,6 +177,8 @@ export async function handle(tx: Transaction, path: string, input: unknown) {
     });
     return { status: 200, body };
   } catch (e) {
+    if (e instanceof MissingInvoice)
+      return { status: 404, body: { error: 'invoice_not_found' } };
     if (e instanceof z.ZodError)
       return { status: 400, body: { error: 'invalid_input' } };
     if (e instanceof Conflict)

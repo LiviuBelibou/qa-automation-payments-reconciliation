@@ -15,6 +15,9 @@ Run the HTTP suite against PostgreSQL 17 with two Playwright workers and zero re
 | R5  | Partial statement import corrupts totals  | Roll back the batch on a conflicting payment ID. A valid unmatched transfer remains available for review.                  | [Statement rollback and replay](../tests/reconciliation.spec.ts) |
 | R6  | Incorrect charges at rounding boundaries  | Compute fixed fee and simple interest separately, round each half up, then sum.                                            | [Independent expected values](../tests/quotes.spec.ts)           |
 | R7  | Lost updates during parallel processing   | Two distinct payments must conserve cash. Simultaneous retries must produce a single row.                                  | [PostgreSQL locking group](../tests/payments.spec.ts)            |
+| R8  | A team performs a restricted action       | Reject invalid sessions with 401 and disallowed writes with 403. Verify that database state is unchanged.                  | [Access tests](../tests/access.spec.ts)                          |
+| R9  | A debtor payment bypasses Risk            | Pending invoices reject matching payments and roll back statements. Approving twice creates one approval.                  | [Approval tests](../tests/access.spec.ts)                        |
+| R10 | A revoked or expired session still works  | Revocation affects only the current session. A controlled clock tests the exact expiry boundary.                           | [Session tests](../tests/access.spec.ts)                         |
 
 ## Independent checks
 
@@ -30,13 +33,14 @@ For EUR 10,000 at 200 fee basis points and 800 annual basis points over 30 days,
 erDiagram
   PARTIES ||--o{ INVOICES : client
   PARTIES ||--o{ INVOICES : debtor
+  INVOICES ||--o| INVOICE_APPROVALS : receives
   INVOICES o|--o{ PAYMENTS : receives
 ```
 
-Each request uses one transaction. Each test owns a unique prefix. SQL assertions run separately from the service after the response. Failed batch checks verify that the pre-existing payment survives and the first new allocation disappears.
+Each business request uses one transaction. Offline cases exercise the service and session logic directly. Only the HTTP suite verifies routing, authorization and response headers. Each test owns a unique prefix. SQL assertions run separately from the service after the response. Failed batch checks verify that the pre-existing payment survives and the first new allocation disappears.
 
 ## Investigation
 
 For any failure record the commit, test name, runtime, synthetic inputs, expected and actual response, and relevant SQL rows before cleanup. Reproduce in isolation and with two workers. Record a defect only after confirming the discrepancy. Keep credentials and real financial records out of reports.
 
-The lab covers single-invoice allocation. Refunds, reversals, manual resolution of held funds, real bank formats, authentication and settlement across several invoices are outside this version.
+The lab covers single-invoice allocation. Refunds, reversals, manual resolution of held funds, real bank formats, individual user accounts and settlement across several invoices are outside this version.

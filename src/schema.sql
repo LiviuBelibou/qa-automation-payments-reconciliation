@@ -25,3 +25,8 @@ CREATE TABLE IF NOT EXISTS payments (
       OR (reason <> 'matched' AND invoice IS NULL AND allocated = 0))
 );
 CREATE INDEX IF NOT EXISTS payments_invoice ON payments(invoice);
+
+CREATE TABLE IF NOT EXISTS invoice_approvals (
+  invoice TEXT PRIMARY KEY REFERENCES invoices(id) ON DELETE CASCADE,
+  approved_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

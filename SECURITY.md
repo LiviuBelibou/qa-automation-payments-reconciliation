@@ -10,4 +10,4 @@ Include the affected commit, the component involved, the expected and observed b
 
 ## Running the lab
 
-Keep the API and PostgreSQL on localhost. Use an isolated, disposable database. The sample credentials are public, and the API has no authentication. Do not expose either service to the internet or connect the tests to a production database.
+Keep the API and PostgreSQL on localhost. Use an isolated, disposable database. The database credentials are public. The API requires three distinct, randomly generated role keys. Treat both keys and bearer tokens as secrets. To rotate keys, stop the server, generate new keys and restart. In-memory sessions expire after 15 minutes or on restart. The lab uses shared team identities on local HTTP. It provides no individual accountability or tenant isolation. Do not expose either service to the internet or connect the tests to a production database.
