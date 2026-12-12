@@ -1,3 +1,4 @@
+import { asRole } from './session';
 import { test as base, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,7 +17,7 @@ type Lab = {
   ref: string;
   iban: string;
   prefix: string;
-  create: (total?: number, currency?: string) => Promise<void>;
+  create: (total?: number, currency?: string, approve?: boolean) => Promise<void>;
   pay: (
     amount: number,
     id?: string,
@@ -65,15 +66,27 @@ export const test = base.extend<{ lab: Lab }>({
         expect(result.status).toBe(status);
         return result.body;
       }
-      const response = await request.post(path, {
-        data: data as object,
-        headers:
-          typeof data === 'string' ? { 'Content-Type': 'application/xml' } : {},
+      const role =
+        path === '/approve'
+          ? 'risk'
+          : path === '/payments' || path === '/statements'
+            ? 'operations'
+            : 'sales';
+      const url =
+        path === '/approve' ? '/invoices/' + String(data) + '/approve' : path;
+      const response = await request.post(url, {
+        data: path === '/approve' ? undefined : (data as object),
+        headers: {
+          ...(await asRole(request, role)),
+          ...(path === '/statements'
+            ? { 'Content-Type': 'application/xml' }
+            : {}),
+        },
       });
       expect(response.status(), await response.text()).toBe(status);
       return response.json();
     };
-    const create: Lab['create'] = async (total = 100000, currency = 'EUR') => {
+    const create: Lab['create'] = async (total = 100000, currency = 'EUR',approve = true) => {
       await post('/parties', {
         id: client,
         role: 'client',
@@ -81,6 +94,7 @@ export const test = base.extend<{ lab: Lab }>({
       });
       await post('/parties', { id: debtor, role: 'debtor', iban });
       await post('/invoices', { id: ref, client, debtor, total, currency });
+      if (approve) await post('/approve', ref);
     };
     const pay: Lab['pay'] = (
       amount,
