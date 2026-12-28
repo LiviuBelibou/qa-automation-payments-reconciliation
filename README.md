@@ -4,6 +4,30 @@ What happens if a bank sends the same payment twice, or two payments arrive toge
 
 The lab uses a small Express service and synthetic data. It has no connection to a bank. Use only a disposable test database.
 
+[![Payments checks](https://github.com/LiviuBelibou/qa-automation-payments-reconciliation/actions/workflows/tests.yml/badge.svg)](https://github.com/LiviuBelibou/qa-automation-payments-reconciliation/actions/workflows/tests.yml)
+
+[**Open Payments QA Lab**](https://liviubelibou.github.io/qa-automation-payments-reconciliation/) · [Test strategy and release criteria](docs/test-strategy.md) · [Payment tests](tests/payments.spec.ts)
+
+## Reproduce a reconciliation failure
+
+1. Select **Run guided example** to reset the sample ledger. Post €400 against a €1,000 invoice, replay the same ID and send two €500 payments together.
+2. Inspect the three saved records. Receipts of €1,400 must equal €1,000 applied plus €400 in credit. The invoice balance should be zero.
+3. Select **Simulate defect**. The report counts credit twice, producing a −€400 discrepancy. The underlying rows stay intact. Select **Restore & rerun** to see all eight checks pass again.
+
+The static demo uses integer cents and local IndexedDB transactions with an in-memory fallback. It starts with an approved invoice. Its browser checks use a separate fixed example. Run `node --test docs/ledger.test.mjs` to check the model independently.
+
+## What the integration suite proves
+
+```mermaid
+flowchart LR
+  A[Playwright] -->|HTTP requests| B[Express API]
+  B --> C[Approval and allocation rules]
+  C -->|Transaction and row lock| D[(PostgreSQL)]
+  D -->|Independent SQL checks| A
+```
+
+The [concurrency cases](tests/payments.spec.ts) send simultaneous requests to the API. Only the PostgreSQL suite exercises server-side row locks. The browser demonstration and the offline suite exercise different storage implementations.
+
 ## Run locally
 
 Use Node.js 24 and Docker Compose. From a fresh checkout, run the following in the project directory.

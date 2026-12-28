@@ -31,6 +31,7 @@ jobs:
       - run: npm ci
       - name: Audit production and development dependencies
         run: npm audit --include=dev --audit-level=high
+      - run: node --test docs/ledger.test.mjs
       - run: npm run check
       - uses: actions/upload-artifact@v6
         if: always()

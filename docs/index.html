@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Payments QA Lab · Liviu Belibou</title>
+    <link rel="stylesheet" href="lab.css" />
+    <script type="module" src="lab.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap flex">
+        <b><span class="logo">LB</span> Liviu Belibou</b>
+        <a
+          href="https://github.com/LiviuBelibou/qa-automation-payments-reconciliation"
+          >Source &amp; tests ↗</a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro flex">
+        <div>
+          <small>FINTECH / TEST AUTOMATION</small>
+          <h1>Payments QA Lab</h1>
+          <p>Can a payment retry change the balance twice?</p>
+        </div>
+        <button id="example" class="primary">Run guided example →</button>
+      </div>
+      <section class="hero">
+        <div class="flex">
+          <b>Invoice INV-001</b><span id="state">Ready</span>
+        </div>
+        <div class="numbers" id="metrics"></div>
+        <div class="rail"><div id="fill"></div></div>
+        <div id="feedback" role="status">Opening the local ledger…</div>
+      </section>
+      <div class="grid">
+        <section>
+          <small>01 / INPUT</small>
+          <h2>Issue an invoice</h2>
+          <form id="issue">
+            <label
+              >Invoice amount · EUR<input
+                id="amount"
+                inputmode="decimal"
+                value="1000.00"
+                required /></label
+            ><button>Create / reset</button>
+          </form>
+          <p>Reset replaces this demo invoice and its payments.</p>
+        </section>
+        <section>
+          <small>02 / TRANSACTIONS</small>
+          <h2>Post a payment</h2>
+          <form id="pay">
+            <label
+              >Amount · EUR<input
+                id="value"
+                value="400.00"
+                inputmode="decimal"
+                required /></label
+            ><button class="primary">Post payment</button>
+          </form>
+          <div class="actions">
+            <button id="retry">Retry last ID</button
+            ><button id="parallel">Send 2 × €500 together</button>
+          </div>
+          <p>Retry with a different amount to test a conflicting ID.</p>
+        </section>
+      </div>
+      <section>
+        <div class="flex">
+          <h2>Payment records</h2>
+          <small id="source"></small>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Transaction</th>
+                <th>Received</th>
+                <th>Applied</th>
+                <th>Credit</th>
+                <th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Inspect stored invoice and payment rows</summary>
+          <pre id="raw"></pre>
+        </details>
+      </section>
+      <section>
+        <small>03 / RECONCILIATION</small>
+        <div class="flex">
+          <h2>Does the cash balance?</h2>
+          <button id="bug">Simulate defect</button>
+        </div>
+        <p id="equation"></p>
+        <p id="explanation"></p>
+        <div class="flex">
+          <h3 id="verdict" aria-live="polite"></h3>
+          <button id="tests">Run regression tests</button>
+        </div>
+        <div id="results"></div>
+      </section>
+      <footer>
+        Synthetic EUR payments only. Each example starts with an approved
+        invoice. The browser uses IndexedDB transactions when available.
+        <a
+          href="https://github.com/LiviuBelibou/qa-automation-payments-reconciliation/blob/main/docs/test-strategy.md"
+          >See how the API tests verify PostgreSQL locking ↗</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
